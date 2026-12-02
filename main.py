@@ -13,6 +13,7 @@ load_dotenv()
 
 app_token=os.environ.get("SLACK_APP_TOKEN")
 bot_token=os.environ.get("SLACK_BOT_TOKEN")
+signing_secret=os.environ.get("SLACK_SIGNING_SECRET")
 base_url=os.environ.get("BASE_URL")
 endpoint=f"{base_url}/api/v1/projects"
 channel_id=os.environ.get("SLACK_NOTIFICATION_CHANNEL_ID")
@@ -21,7 +22,7 @@ old_projects=None
 new_project_notifications=True
 queue_empty_notifications=True
 
-app=App(token=bot_token)
+app=App(token=bot_token, signing_secret=signing_secret)
 
 CACHE_TTL=300  # cache for 5 minutes 
 queue_cache={"data": None, "expires_at": 0}
@@ -145,9 +146,10 @@ def get_queue_message(reply_fn, logger):
         return
 
     message=(
-        f"Projects in queue: *{data['pending']}* \n"
-        f"Unique people waiting: *{data['unique_people']}*\n"
-        f"Pending pitches: *{data['pending_pitches']}*\n"
+        f":hammer_and_wrench: *Forge Review Queue*\n"
+        f"Project Queue: *{data['pending']}* \n"
+        f"Unique People: *{data['unique_people']}*\n"
+        f"Pending Pitches: *{data['pending_pitches']}*\n"
         f"Oldest Waiting: *{data['oldest_days']} days*\n"
         f"Updated: *{data['age']}*\n"
     )
@@ -172,4 +174,7 @@ def handle_bot_ping(event, say, logger):
     get_queue_message(reply_in_thread, logger)
 
 if __name__ == "__main__":
-    SocketModeHandler(app, app_token).start()
+    if app_token:
+        SocketModeHandler(app, app_token).start()
+    else:
+        app.start(port=int(os.environ.get("PORT", 3000)))
